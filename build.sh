@@ -4,6 +4,7 @@
 #   ./build.sh upload     compile + flash to the first USB serial port found
 # Settings are entered on the board's setup page; secrets.h (optional) only sets defaults.
 #   NOSECRETS=1           build without secrets.h (for the public flasher; see make_site.sh)
+#   PUMP_RF=1             include the pump radio (CC1101 listening to a Medtronic pump; pump_rf.ino)
 # Pick the board with BOARD= (default ideaspark):
 #   BOARD=ideaspark   ideaspark ESP32 1.9" ST7789 (CH340 USB)
 #   BOARD=tdisplays3  LilyGO T-Display S3 (ESP32-S3 native USB)
@@ -25,6 +26,9 @@ fi
 BUILD="build/$BOARD"
 if [ "${NOSECRETS:-}" = 1 ]; then          # public firmware: ignore secrets.h even if present
   FLAGS="$FLAGS -DGLUCOLED_NO_SECRETS"; BUILD="build/public-$BOARD"
+fi
+if [ "${PUMP_RF:-}" = 1 ]; then            # pump radio: a separate build, never the public one
+  FLAGS="$FLAGS -DPUMP_RF"; BUILD="$BUILD-pumprf"
 fi
 arduino-cli compile --fqbn "$FQBN" --build-path "$BUILD" \
   --build-property "compiler.cpp.extra_flags=$FLAGS" \

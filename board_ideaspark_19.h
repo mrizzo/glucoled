@@ -25,3 +25,10 @@
 #define SMOOTH_FONT
 #define SPI_FREQUENCY  40000000
 #define SPI_READ_FREQUENCY 20000000
+// Pump radio (PUMP_RF=1 builds): CC1101 module (E07-900MM10S) on the second SPI bus (HSPI).
+// Untested: check these pins are on the board's header. Avoid GPIO 0, 2, 12, 15 (boot straps).
+#define PUMP_RF_SCK  14
+#define PUMP_RF_MOSI 13
+#define PUMP_RF_MISO 27
+#define PUMP_RF_CS   26
+#define PUMP_RF_GDO0 25

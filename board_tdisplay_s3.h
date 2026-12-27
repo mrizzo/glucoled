@@ -34,3 +34,9 @@
 #define BOARD_POWER_PIN 15
 // Battery (JST 1.25 connector) through a 1:2 divider to GPIO4; shown on the debug page.
 #define BOARD_BATTERY_PIN 4
+// Pump radio (PUMP_RF=1 builds): CC1101 module (E07-900MM10S) on free header pins.
+#define PUMP_RF_SCK  12
+#define PUMP_RF_MOSI 11
+#define PUMP_RF_MISO 13
+#define PUMP_RF_CS   10
+#define PUMP_RF_GDO0 16

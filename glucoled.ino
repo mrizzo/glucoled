@@ -31,6 +31,7 @@
 #include "secrets.h"                               // Normally everything is set on the setup page.
 #endif
 #include "dexcom_roots.h"
+#include "pump_rf.h"                               // pump radio types (pump_rf.ino)
 
 // ---------------- settings ----------------
 // Saved on the board by the setup page (hold the button 6 s). Until something is saved there,
@@ -613,6 +614,8 @@ String sgvText(int sgv) {
   return cfg.mmol ? String(sgv / 18.0, 1) : String(sgv);
 }
 
+bool setupHintShown() { return WiFi.status() != WL_CONNECTED || (!useNs() && !useDexcom()); }
+
 // Just the number and the trend arrow, coloured by range. Grey when the reading is
 // older than STALE_MIN (or the clock isn't set yet) - no alarms, no extra text.
 void render() {
@@ -640,12 +643,14 @@ void render() {
     drawArrow(dbl ? ax - 12 : ax, ay, lastDir, col);
     if (dbl) drawArrow(ax + 12, ay, lastDir, col);  // two arrows for fast rise/fall
   }
-  if (WiFi.status() != WL_CONNECTED || (!useNs() && !useDexcom())) {   // say how to fix it
+  if (setupHintShown()) {                          // say how to fix it
     tft.setTextFont(2); tft.setTextSize(1); tft.setTextDatum(BC_DATUM);
     tft.setTextColor(TFT_YELLOW, TFT_BLACK);
     tft.drawString(WiFi.status() != WL_CONNECTED ? "No WiFi. Hold the button 6 s for setup"
                                                  : "No data source. Hold the button 6 s for setup",
                    tft.width() / 2, tft.height() - 2);
+  } else {
+    drawPumpLine();                                // pump radio builds only (pump_rf.ino)
   }
   drawClock();
 }
@@ -779,6 +784,7 @@ void setup() {
   configTzTime(cfg.tz.c_str(), "pool.ntp.org", "time.google.com");  // age uses the UTC epoch; TZ only affects the clock
   if (useDexcom())                                 // Dexcom's certificate check needs the date
     for (uint32_t t0 = millis(); time(nullptr) < 1000000000L && millis() - t0 < 10000; ) delay(100);
+  pumpRfBegin();                                   // pump radio builds only; does nothing otherwise
   fetch();
   render();                                        // shows "--" if the first fetch failed
   lastPoll = millis();
@@ -791,6 +797,8 @@ wl_status_t lastWifi = WL_IDLE_STATUS;
 void loop() {
   pollButton();
   improvPoll();                                    // the install page asking over USB
+  pumpRfLoop();                                    // decode what the pump radio heard (if fitted)
+  if (pumpLineDue() && !debugPage && !setupHintShown()) drawPumpLine();
   if (millis() - lastPoll >= POLL_MS) {
     lastPoll = millis();
     fetch();        // if it fails, we keep the last value and the age flags it OLD
